@@ -1,0 +1,17 @@
+const {parse,groups,csv,classify}=require('./model');
+const assert=require('node:assert/strict');
+const {items}=parse(require('node:fs').readFileSync('example.csv','utf8'));
+assert.equal(items.length,12);
+assert.equal(groups(items)[0].rows.length,4);
+assert.equal(groups(items).flatMap(g=>g.rows).length,9);
+const parsed=parse('stars,review_body,product_handle\r\n2,"late, ""again""\nvery late",s\r\n7,invalid,x');
+assert.equal(parsed.items[0].text,'late, "again"\nvery late');
+assert.equal(parsed.skipped,1);
+assert.equal(classify('completely unexpected'),6);
+assert.throws(()=>parse('bad,format\n1,2'));
+assert.throws(()=>parse('rating,body\n2,"no'));
+assert.equal(groups(parse('rating,body\n5,Great').items).length,0);
+items[0].topic=6;
+assert.equal(groups(items)[0].rows.length,3);
+assert.ok(csv(parse('rating,body\n2,=1+1').items).includes("'=1+1"));
+console.log('Review Inbox tests passed');
