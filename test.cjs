@@ -27,4 +27,4 @@ assert.throws(()=>complaints('   '));
 assert.throws(()=>complaints('message\n'.repeat(10001)));
 assert.throws(()=>complaints('a'.repeat(3000001)));
 assert.throws(()=>parse('no headers'));
-console.log('Review Inbox tests passed');
+console.log('Customer Review Classifier tests passed');

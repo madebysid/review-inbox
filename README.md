@@ -1,6 +1,6 @@
-# Review Inbox
+# Customer Review Classifier
 
-[Open Review Inbox](https://madebysid.github.io/review-inbox/) · [Download a sample CSV](https://madebysid.github.io/review-inbox/example.csv)
+[Open Customer Review Classifier](https://madebysid.github.io/review-inbox/) · [Download a sample CSV](https://madebysid.github.io/review-inbox/example.csv)
 
 Find which customer complaints recur, read the original comments and download a list of suggested checks for your team. No account, API key or email connection required.
 
