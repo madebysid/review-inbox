@@ -22,28 +22,29 @@ function classify(text){
  return best;
 }
 function parse(source){
- const data=source.replace(/^\uFEFF/,'').trim();
- if(data.length>3000000)throw Error('Choose a CSV smaller than 3 MB.');
+ const data=source.replace(/^\uFEFF/,'').replace(/[\r\n]+$/,'');
+ if(new TextEncoder().encode(data).length>3000000)throw Error('Use up to 3 MB at a time.');
+ const delimiter=data.split(/[\r\n]/,1)[0].includes('\t')?'\t':',';
  const rows=[];
  let row=[],cell='',quoted=false;
  for(let n=0;n<data.length;n++){
    const c=data[n];
    if(c==='"'&&quoted&&data[n+1]==='"'){cell+='"';n++}
    else if(c==='"'&&(quoted||!cell))quoted=!quoted;
-   else if(!quoted&&c===','){row.push(cell);cell=''}
+   else if(!quoted&&c===delimiter){row.push(cell);cell=''}
    else if(!quoted&&/[\r\n]/.test(c)){
      if(row.length||cell.trim())rows.push([...row,cell]);
      row=[];cell='';
    }else cell+=c;
  }
- if(quoted)throw Error('Unclosed quote in CSV.');
+ if(quoted)throw Error('Unclosed quote in the table. Check the last row you copied.');
  if(row.length||cell.trim())rows.push([...row,cell]);
  const cols=(rows.shift()||[]).map(c=>c.toLowerCase().replace(/[^a-z]/g,''));
  const find=(...keys)=>keys.map(k=>cols.indexOf(k)).find(i=>i>=0);
  const body=find('body','reviewbody','reviewcontent','reviewtext','content','comment','comments','review','text','message');
  const rating=find('rating','stars','score','reviewrating','starrating');
  const product=find('producttitle','productname','producthandle','product','sku','productid');
- if(body===undefined||rating===undefined)throw Error('Include a rating column (1–5) and a body or review column.');
+ if(body===undefined||rating===undefined)throw Error('Include the header row with rating and body columns. For messages without ratings, choose Paste complaints.');
  if(rows.length>10000)throw Error('Use at most 10,000 rows at a time.');
  const items=[];
  for(const r of rows){
@@ -54,13 +55,22 @@ function parse(source){
  if(!items.length)throw Error('No valid reviews. Check ratings, empty text and quoted commas.');
  return {items,skipped:rows.length-items.length};
 }
+function complaints(source){
+ if(new TextEncoder().encode(source).length>3000000)throw Error('Use up to 3 MB at a time.');
+ const lines=source.split(/\r\n?|\n/).map(line=>line.trim()).filter(Boolean);
+ if(!lines.length)throw Error('Paste at least one complaint, one per line.');
+ if(lines.length>10000)throw Error('Use at most 10,000 complaints at a time.');
+ return {unrated:true,skipped:0,items:lines.map(text=>({
+  text,rating:null,product:'Unspecified',topic:classify(text)
+ }))};
+}
 function groups(items){
  return topics.map(([name,,task],id)=>({id,name,task,rows:items.filter(r=>r.topic===id)}))
  .filter(g=>g.rows.length).sort((a,b)=>b.rows.length-a.rows.length||a.id-b.id);
 }
 function csv(items){
- const quote=v=>'"'+String(v).replace(/^(\s*[=+\-@\t\r])/,"'$1").replace(/"/g,'""')+'"';
+ const quote=v=>'"'+String(v??'').replace(/^(\s*[=+\-@\t\r])/,"'$1").replace(/"/g,'""')+'"';
  return [['Topic','Total in topic','Suggested check','Product','Rating','Review'],...groups(items).flatMap(g=>g.rows.map(r=>[g.name,g.rows.length,g.task,r.product,r.rating,r.text]))].map(row=>row.map(quote).join(',')).join('\r\n');
 }
-if(typeof module!=='undefined')module.exports={parse,groups,csv,classify};
+if(typeof module!=='undefined')module.exports={parse,complaints,groups,csv,classify};
 

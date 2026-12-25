@@ -1,26 +1,49 @@
 # Review Inbox
 
-[Try a sample store](https://madebysid.github.io/review-inbox/) · [Example CSV](example.csv)
+[Open Review Inbox](https://madebysid.github.io/review-inbox/) · [Download a sample CSV](https://madebysid.github.io/review-inbox/example.csv)
 
-A store operator has 500 reviews and one meeting with the fulfilment team. Which complaints recur? Which product is affected? Which comments support a change?
+Find which customer complaints recur, read the original comments and download a list of suggested checks for your team. No account, API key or email connection required.
 
-Load a UTF-8 CSV from your review provider, filter by product and inspect the comments behind each issue. Reassign a comment if the suggestion is wrong. Export the filtered low ratings, counts and suggested checks to share with your team. Check the export for personal details before sharing.
+## Try it in 30 seconds
 
-## Input
+Open the demo and select **Delivery** under **Issues by frequency**. The number 2 means two sample reviews mention delivery. Read both, then use the **Topic** dropdown on a comment to move it to another group. The counts update immediately. Select **Download issues CSV** to see the report.
 
-Use comma-separated fields with headers. Include rating (integer 1 to 5), body (review text) and optionally product. Also recognizes review_body, review_text, stars, product_handle, SKU and other common aliases. Limit 3 MB or 10,000 reviews. The example has 12 reviews, of which 9 enter the queue and 4 mention sizing.
+## Use your own data
 
-## Method and limitations
+Choose **one** way to replace the sample.
 
-- Runs locally in a browser. No store credentials, API key, external scripts, uploads or saved history. Closing or reloading clears edits.
-- A rating of 1–3 enters the queue. A word-overlap score gives more weight to words specific to a topic and normalizes by vocabulary size. Unmatched reviews go to Needs review.
-- English only. One label per review. Negation, sarcasm and multiple complaints can lead to wrong assignments. Counts reflect rows, including duplicates, without adjusting for sales volume. Recheck the original text.
-- This is a standalone CSV tool. It does not install on Shopify, change orders or send customer messages.
+| Where your feedback lives | What to do |
+| --- | --- |
+| Shopify review app or another review provider | Export the **reviews** as a UTF-8 CSV from your review app. Select **Choose CSV file** and open the file. An orders export alone has no review text. |
+| Excel or Google Sheets | Select the review cells **including the header row** and copy them. Choose **Paste spreadsheet**, paste, then **Group issues**. To use a file instead, save as CSV UTF-8. Direct .xlsx imports are unsupported. |
+| Gmail, Outlook or support tickets | Copy only complaint text, one complaint per line. Remove names, signatures and order numbers. Choose **Paste complaints**, paste, then **Group issues**. Every nonempty line counts as one unrated complaint. |
 
-Open index.html directly. Run `node test.cjs` to test parsing, matching and export. No dependencies.
+The page never signs into your inbox, syncs with a store or sends a message. Each import replaces the previous dataset.
 
-## Inspiration
+### Spreadsheet layout
 
-The [Awesome LLM Apps collection](https://github.com/Shubhamsaboo/awesome-llm-apps) inspired a focused workflow for CSV data. [Unwind AI’s coverage of personal agents](https://www.theunwindai.com/p/meta-s-new-personal-agent-is-free-up-to-100m-tokens-per-week) inspired the review step. The code here is original and uses no language model.
+| rating | body | product |
+| --- | --- | --- |
+| 2 | The sleeves are too short. | Linen shirt |
+| 1 | Delivery took three weeks. | Canvas tote |
+| 5 | Love the fabric. | Canvas tote |
 
-MIT license.
+Use **rating** (whole number 1 to 5) and **body** (review text). **Product** is optional. Common alternatives include stars, review_body, review_text, product_handle and SKU. Limit 3 MB and 10,000 rows. Invalid rows are skipped and counted.
+
+## Decide what to fix
+
+1. Filter by product if available. For rated data, only 1–3 star reviews enter the issue list. The example above puts two reviews in the queue.
+2. Select an issue to inspect its comments. Read the suggested check and correct any mismatches using **Topic**. For example, if several people mention a short sleeve, compare actual garment measurements with the size chart.
+3. Select **Download issues CSV**. The file includes all topics for the filtered products, counts, suggested checks and original comments. Open it in Excel or Sheets and assign follow-ups. Check for personal details before sharing.
+
+## Privacy and limitations
+
+Processing happens in your browser. Refreshing or replacing the data clears edits. Download the report first if you need to keep them.
+
+English keyword matching assigns one topic per comment. Unmatched comments go to **Needs review**. Negation and comments about several issues can cause mistakes. Counts include duplicate rows and do not account for sales volume.
+
+## Run locally
+
+Open `index.html` in a browser. Run `node test.cjs` to test the parser, grouping and export. No dependencies.
+
+[MIT license](LICENSE)

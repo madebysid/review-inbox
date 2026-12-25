@@ -3,8 +3,10 @@ const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
 let dataset,source,selected,page=0,filtered,edited=0;
 const product=$('#product');
-function load(data,label){
- dataset=parse(data);
+function load(data,label,parser=parse){
+ const next=parser(data);
+ if(edited&&!confirm('Replace the current data and discard topic edits? Download the CSV first if you need to keep them.'))return false;
+ dataset=next;
  source=label;
  edited=0;
  const names=[...new Set(dataset.items.map(r=>r.product))].sort();
@@ -12,6 +14,7 @@ function load(data,label){
  product.value='';
  reset();
  $('#error').textContent='';
+ return true;
 }
 function reset(){page=0;selected=null;render()}
 function render(){
@@ -20,7 +23,10 @@ function render(){
  const active=list.find(g=>g.id===selected)||list[0];
  selected=active?.id;
  const count=list.reduce((sum,g)=>sum+g.rows.length,0);
- $('#status').textContent=source+' · '+count+' of '+filtered.length+' rated 1–3 stars'+(dataset.skipped?' · '+dataset.skipped+' invalid rows skipped in file':'')+(edited?' · '+edited+' edits':'');
+ product.hidden=!!dataset.unrated;
+ $('#status').dataset.example=String(source==='Sample store');
+ $('#status').textContent=source+' · '+(dataset.unrated?count+' unrated complaints':count+' of '+filtered.length+' rated 1–3 stars')+(dataset.skipped?' · '+dataset.skipped+' invalid rows skipped':'')+(edited?' · '+edited+' edits':'');
+ $('#scope').textContent=source==='Sample store'?'You’re viewing fictional reviews. Try Delivery to see two complaints, or choose an import option above to replace this example.':dataset.unrated?'Every nonempty line is included. No star ratings were assigned.':'Only reviews rated 1–3 stars are grouped. Choose a product to narrow the results.';
  $('#topics').replaceChildren();
  for(const group of list){
   const button=node('button',group.name);
@@ -31,6 +37,7 @@ function render(){
  }
  $('h2').textContent=active?.name||'No low ratings';
  $('#task').textContent=active?.task||'No 1–3 star reviews in this selection.';
+ $('#task').classList.toggle('empty',!active);
  const rows=active?.rows||[];
  $('#reviews').replaceChildren();
  const pages=Math.ceil(rows.length/6);
@@ -42,7 +49,8 @@ function render(){
   topics.forEach(([name],i)=>select.add(new Option(name,i)));
   select.value=r.topic;
   select.onchange=()=>{r.topic=Number(select.value);edited++;render()};
-  row.append(node('small',r.rating+'/5 · '+r.product),select);
+  const label=node('label','Topic');label.append(select);
+  row.append(node('small',dataset.unrated?'Unrated complaint':r.rating+'/5 · '+r.product),label);
   item.append(row,node('p',r.text));$('#reviews').append(item);
  }
  $('#export').disabled=!count;
@@ -53,13 +61,44 @@ function render(){
 $('#prev').onclick=()=>{page--;render()};
 $('#next').onclick=()=>{page++;render()};
 product.onchange=reset;
-$('#sample').onclick=()=>load(sample,'Example');
+const box=$('#pasteBox'),paste=$('#paste');
+let unrated=false;
+function showPaste(messages){
+ unrated=messages;
+ box.hidden=false;
+ $('#error').textContent='';
+ $('#prompt').textContent=messages?'Paste one complaint per line. Omit signatures, contact information and order numbers.':'Paste cells including the rating and body headers. The product column is optional.';
+ paste.placeholder=messages?'The zipper broke after two days.\nMy order arrived late.':'product\trating\tbody\nShirt\t2\tThe sleeves are too short.';
+ paste.focus();
+}
+function closePaste(){
+ box.hidden=true;
+ paste.value='';
+ $('#error').textContent='';
+}
+function showResults(){
+ closePaste();
+ $('#guide').scrollIntoView({block:'start'});
+}
+$('#sheet').onclick=()=>showPaste(false);
+$('#messages').onclick=()=>showPaste(true);
+$('#cancel').onclick=closePaste;
+$('#analyze').onclick=()=>{
+ try{
+  if(load(paste.value,unrated?'Pasted messages':'Your spreadsheet',unrated?complaints:parse))showResults();
+ }catch(err){$('#error').textContent=err.message+' Previous results are still displayed.'}
+};
+$('#sample').onclick=e=>{
+ e.preventDefault();
+ if(load(sample,'Sample store'))showResults();
+};
 $('#upload').onclick=()=>$('input').click();
 $('input').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
   if(file.size>3000000)throw Error('The file exceeds 3 MB.');
-  load(await file.text(),file.name)
+  if(/\.xls[xmb]?$/i.test(file.name))throw Error('Choose Paste spreadsheet and copy the cells from Excel, or save as CSV UTF-8.');
+  if(load(await file.text(),'Your CSV · '+file.name))showResults();
  }catch(err){$('#error').textContent=err.message+' Previous results are still displayed.'}
  finally{e.target.value=''}
 };
@@ -68,4 +107,4 @@ $('#export').onclick=()=>{
  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv(filtered)],{type:'text/csv;charset=utf-8'}));
  link.download='review-issues.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
 };
-load(sample,'Example');
+load(sample,'Sample store');
