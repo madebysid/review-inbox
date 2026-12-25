@@ -1,5 +1,10 @@
 const {parse,groups,csv,classify,complaints}=require('./model');
 const assert=require('node:assert/strict');
+const html=require('node:fs').readFileSync('index.html','utf8');
+const policy=html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+assert.match(policy,/(?:^|;\s*)style-src\s+'self'(?:;|$)/,'The browser must allow the dashboard stylesheet');
+const stylesheet=html.match(/rel="stylesheet" href="([^"?]+)/)[1];
+assert.match(require('node:fs').readFileSync(stylesheet,'utf8'),/\.summary/);
 const {items}=parse(require('node:fs').readFileSync('example.csv','utf8'));
 assert.equal(items.length,12);
 assert.equal(groups(items)[0].rows.length,4);
