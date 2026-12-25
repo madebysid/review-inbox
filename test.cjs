@@ -27,4 +27,31 @@ assert.throws(()=>complaints('   '));
 assert.throws(()=>complaints('message\n'.repeat(10001)));
 assert.throws(()=>complaints('a'.repeat(3000001)));
 assert.throws(()=>parse('no headers'));
-console.log('Customer Review Classifier tests passed');
+const {model,topics,cleanThemes,clusters}=require('./model');
+assert.equal(model([80,45,50,200]).net,1600);
+assert.equal(model([80,45,50,200]).breakEven,5);
+assert.equal(model([2,14,50,30]).net,-16);
+for(const bad of [[0,0,101,0],[1,'',5,5],[0,-1,1,2],[0.25,100,50,0],undefined])assert.equal(model(bad),null);
+for(const [text,expected] of [
+ ['The battery will not charge','Battery & charging'],
+ ['Coffee tasted stale','Taste & freshness'],
+ ['This serum irritated my skin','Skin reaction'],
+ ['I was billed twice','Billing & pricing'],
+ ['The candle scent was too weak','Scent & longevity'],
+ ['The cap came loose and oil spilled everywhere.','Packaging']
+])assert.equal(topics[classify(text)][0],expected);
+assert.equal(clusters([{id:1,text:'The cap leaks'},{id:2,text:'Bottle leaked'}])[0].name,'leak');
+const theme={name:'Test',action:'Inspect',ids:[1]};
+assert.equal(cleanThemes(JSON.stringify([theme]),1).length,1);
+assert.throws(()=>cleanThemes(JSON.stringify([theme,theme]),1));
+assert.throws(()=>cleanThemes(JSON.stringify([theme]),0));
+assert.equal(parse('rating,body,product_handle\n2,Disappointed,coffee-beans').items[0].product,'coffee-beans');
+(async()=>{
+ const {domainFor,fetchReviews}=await import('./server.mjs');
+ assert.throws(()=>domainFor('https://example.org/review/company.com'));
+ const mock=async url=>({ok:true,json:async()=>url.endsWith('/latest')?
+   {reviews:[{stars:2,text:'Late',consumer:{displayName:'Ignore'}}]}:{businessUnits:[{id:'example'}]}});
+ const result=await fetchReviews('https://www.trustpilot.com/review/example.com','test',mock);
+ assert.deepEqual(result.rows,[[2,'Late']]);
+ console.log('Customer Revenue Intelligence tests passed');
+})().catch(error=>{console.error(error);process.exitCode=1});
